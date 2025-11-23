@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>help.exe</title>
+
+<style>
+  body {
+    margin: 0;
+    background: #000;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    overflow: hidden;
+    color: white;
+    font-family: "Arial", sans-serif;
+  }
+
+  #viewer {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+
+  img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+  }
+
+  #startBtn {
+    width: 100%;
+    padding: 20px;
+    font-size: 24px;
+    border: none;
+    color: white;
+    background: linear-gradient(to right, #ff0000, #330000); /* 赤黒グラデーション */
+    cursor: pointer;
+  }
+
+  #textWindow {
+    display: none;
+    padding: 20px;
+    font-size: 22px;
+    line-height: 1.6;
+    white-space: pre-line;
+  }
+
+  .name {
+    position: absolute;
+    font-size: 20px;
+    opacity: 0.7;
+    animation: fade 3s linear forwards;
+  }
+
+  @keyframes fade {
+    0% { opacity: 0; }
+    50% { opacity: 0.8; }
+    100% { opacity: 0; }
+  }
+</style>
+</head>
+
+<body>
+
+<button id="startBtn">START</button>
+
+<div id="viewer">
+  <img id="slide" src="">
+</div>
+
+<div id="textWindow"></div>
+
+<script>
+/* ▼画像データ ▼ */
+const images = [
+  "1000015013.jpg",
+  "1000015011.jpg",
+  "1000015017.jpg"
+];
+
+let audioCtx;
+
+/* ▼不快ホラー音生成 ▼ */
+function playGeneratedSound() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+  const osc1 = audioCtx.createOscillator();
+  const osc2 = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+
+  osc1.type = "sawtooth";
+  osc2.type = "square";
+
+  osc1.frequency.value = 200 + Math.random() * 2000;
+  osc2.frequency.value = osc1.frequency.value * (1.1 + Math.random() * 0.4);
+
+  osc1.frequency.exponentialRampToValueAtTime(
+    osc1.frequency.value * (0.7 + Math.random()),
+    audioCtx.currentTime + 0.3
+  );
+  osc2.frequency.exponentialRampToValueAtTime(
+    osc2.frequency.value * (0.5 + Math.random()),
+    audioCtx.currentTime + 0.3
+  );
+
+  const bufferSize = 2 * audioCtx.sampleRate;
+  const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+  const output = noiseBuffer.getChannelData(0);
+  for (let i = 0; i < bufferSize; i++) output[i] = Math.random() * 2 - 1;
+  const noise = audioCtx.createBufferSource();
+  noise.buffer = noiseBuffer;
+
+  gain.gain.setValueAtTime(0.8, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.05, audioCtx.currentTime + 0.4);
+
+  osc1.connect(gain);
+  osc2.connect(gain);
+  noise.connect(gain);
+  gain.connect(audioCtx.destination);
+
+  osc1.start();
+  osc2.start();
+  noise.start();
+
+  osc1.stop(audioCtx.currentTime + 0.4);
+  osc2.stop(audioCtx.currentTime + 0.4);
+  noise.stop(audioCtx.currentTime + 0.4);
+}
+
+/* ▼スライドショー ▼ */
+let slideCount = 0;
+const maxSlides = 5;
+
+function playRandomSlide() {
+  const img = images[Math.floor(Math.random() * images.length)];
+  document.getElementById("slide").src = img;
+
+  playGeneratedSound();
+
+  slideCount++;
+  if (slideCount >= maxSlides) {
+    setTimeout(startTextSequence, 1500);
+  } else {
+    setTimeout(playRandomSlide, 3000);
+  }
+}
+
+/* ▼テキスト ▼ */
+const messages = [
+  ".....何も見つからなかった。",
+  "手が、見つかりませんでした。",
+  "頭が、見つかりませんでした。",
+  "首が、見つかりませんでした。",
+  "脳内が、見つかりませんでした。",
+  "貴方が、見つかりませんでした。"
+];
+
+/* ▼1文字ずつ表示 ▼ */
+async function startTextSequence() {
+  document.getElementById("viewer").style.display = "none";
+  const tw = document.getElementById("textWindow");
+  tw.style.display = "block";
+
+  for (let line of messages) await typeLine(line + "\n");
+
+  setTimeout(showNamesHell, 1500);
+}
+
+/* ▼タイプライター ▼ */
+function typeLine(text) {
+  return new Promise(resolve => {
+    let i = 0;
+    const tw = document.getElementById("textWindow");
+
+    const interval = setInterval(() => {
+      tw.textContent += text[i];
+      i++;
+      if (i >= text.length) {
+        clearInterval(interval);
+        resolve();
+      }
+    }, 80);
+  });
+}
+
+/* ▼名前地獄 ▼ */
+function showNamesHell() {
+  document.body.style.background = "red";
+
+  const sampleNames = [
+    "John","Michael","David","Jason","Chris","Daniel","Robert",
+    "Emily","Sarah","Anna","Sophia","Emma","Olivia","Isabella"
+  ];
+
+  setInterval(() => {
+    const name = document.createElement("div");
+    name.className = "name";
+    name.textContent = sampleNames[Math.floor(Math.random() * sampleNames.length)];
+
+    name.style.left = Math.random() * 100 + "%";
+    name.style.top = Math.random() * 100 + "%";
+    name.style.color = Math.random() > 0.5 ? "darkred" : "black";
+
+    document.body.appendChild(name);
+    setTimeout(() => name.remove(), 3000);
+  }, 100);
+}
+
+/* ▼開始ボタン ▼ */
+document.getElementById("startBtn").addEventListener("click", () => {
+  document.getElementById("startBtn").style.display = "none";
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  playRandomSlide();
+});
+</script>
+
+</body>
+</html>
